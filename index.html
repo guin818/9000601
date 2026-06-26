@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>60단어 맞춤 학습 앱</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .quiz-container {
+            background-color: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 25px 20px;
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+        .progress {
+            font-size: 15px;
+            font-weight: bold;
+            color: #888;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+        .question-box {
+            background-color: #eef2f7;
+            padding: 25px 15px;
+            border-radius: 12px;
+            min-height: 110px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 500;
+            color: #2c3e50;
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+        .audio-btn {
+            background-color: #4A90E2;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            width: 80%;
+            box-shadow: 0 2px 6px rgba(74,144,226,0.3);
+            transition: transform 0.1s;
+        }
+        .audio-btn:active { transform: scale(0.98); }
+        
+        .answer-box {
+            margin: 20px 0;
+            min-height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .answer-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: #e74c3c;
+            display: none;
+            word-break: keep-all;
+        }
+        .btn {
+            border: none;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 52px;
+        }
+        .btn:active { transform: scale(0.98); }
+        
+        .btn-show { 
+            background-color: #2ECC71; 
+            color: white; 
+            width: 100%; 
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(46,204,113,0.3);
+        }
+        
+        .score-buttons {
+            display: none;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .btn-correct { background-color: #3498db; color: white; flex: 1; }
+        .btn-wrong { background-color: #e67e22; color: white; flex: 1; }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .btn-nav { 
+            background-color: #34495E; 
+            color: white; 
+            flex: 1; 
+            box-shadow: 0 2px 6px rgba(52,73,94,0.2);
+        }
+        .btn-nav:disabled { 
+            background-color: #d2d7d9; 
+            color: #95a5a6;
+            cursor: not-allowed; 
+            box-shadow: none;
+        }
+
+        .result-screen {
+            display: none;
+        }
+        .result-title {
+            font-size: 28px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .score-text {
+            font-size: 48px;
+            color: #2ecc71;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .percentage {
+            font-size: 20px;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+        }
+        .btn-restart {
+            background-color: #9b59b6;
+            color: white;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-area">
+        <div class="progress" id="progress">0 / 0</div>
+        <div class="question-box" id="question">문제를 불러오는 중입니다...</div>
+        <button class="audio-btn" onclick="speakQuestion()">🔊 듣기</button>
+        
+        <div class="answer-box">
+            <div class="answer-text" id="answer">정답 단어 : 뜻</div>
+        </div>
+
+        <button class="btn btn-show" id="showAnswerBtn" onclick="showAnswer()">정답 보기</button>
+        
+        <div class="score-buttons" id="scoreButtons">
+            <button class="btn btn-correct" onclick="recordScore(true)">⭕ 맞음</button>
+            <button class="btn btn-wrong" onclick="recordScore(false)">❌ 틀림</button>
+        </div>
+        
+        <div class="nav-buttons">
+            <button class="btn btn-nav" id="prevBtn" onclick="prevQuestion()">이전</button>
+            <button class="btn btn-nav" id="nextBtn" onclick="nextQuestion()">다음</button>
+        </div>
+    </div>
+
+    <div id="result-area" class="result-screen">
+        <div class="result-title">🎉 학습 완료!</div>
+        <div class="score-text" id="finalScore">0 / 60</div>
+        <div class="percentage" id="finalPercent">정답률: 0%</div>
+        <button class="btn btn-restart" onclick="restartQuiz()">다시 처음부터 하기</button>
+    </div>
+</div>
+
+<script>
+    // 건우 님의 요청대로 단어의 뜻과 피드백을 맞춤 적용한 60단어 데이터셋
+    const originalWords = [
+        { word: "sewage", mean: "하수, 오물", desc: "water and waste material that is carried away in sewers" },
+        { word: "contend", mean: "다투다, 싸우다", desc: "to struggle; fight against difficulties or opposition" },
+        { word: "cascade", mean: "폭포 모양으로 흐르다", desc: "a steep waterfall or series of small waterfalls" },
+        { word: "relieved", mean: "안도하는, 다행으로 여기는", desc: "feeling or showing relief from fear, pain, or the like" },
+        { word: "view", mean: "경치, 풍경", desc: "the area that can be seen from a particular point" },
+        { word: "trim", mean: "다듬다, 잘라내다", desc: "to make neat by cutting away some parts" },
+        { word: "indicator", mean: "지표, 지시하는 것", desc: "a person or object that indicates" },
+        { word: "logical", mean: "논리적인", desc: "something that makes sense; reasonable" },
+        { word: "reduction", mean: "축소, 감소", desc: "the act of reducing or the state of being less than before" },
+        { word: "hail", mean: "우박", desc: "round pieces of frozen rain that fall from the sky" },
+        { word: "hook", mean: "고리로 걸다", desc: "to hold, hang or pull with a hook or as with a hook" },
+        { word: "oppose", mean: "반대하다", desc: "to think, act, or be against" },
+        { word: "suitable", mean: "적합한, 알맞은", desc: "correct for the situation or purpose; appropriate" },
+        { word: "guarantee", mean: "보증, 보장", desc: "a promise that something you have bought will work well" },
+        { word: "proper", mean: "적절한, 올바른", desc: "correct or right for a certain purpose" },
+        { word: "license", mean: "면허, 허가증", desc: "legal permission to do something, or the paper or card that shows legal permission" },
+        { word: "origin", mean: "근원, 기원", desc: "the point or place from which something comes; source" },
+        { word: "disapprove", mean: "반대하다, 못마땅해하다", desc: "to not approve of someone or something" },
+        { word: "empty", mean: "비어 있는", desc: "holding or containing nothing" },
+        { word: "court", mean: "법정", desc: "a place where legal matters are heard" },
+        { word: "debt", mean: "빚", desc: "something owed to another person" },
+        { word: "charge", mean: "법적으로 고발하다", desc: "to state in an official way that someone is responsible for a crime" },
+        { word: "withdraw", mean: "철회하다, 물러나다", desc: "to take out or remove" },
+        { word: "belief", mean: "믿음, 신념", desc: "an idea thought of as true; something people believe" },
+        { word: "contain", mean: "포함하다, 함유하다", desc: "to hold or have within" },
+        { word: "destroy", mean: "파괴하다", desc: "to damage something so that it can be fixed" },
+        { word: "ashamed", mean: "부끄러워하는", desc: "feeling bad about yourself, usually because you did something wrong; feeling shame" },
+        { word: "leak", mean: "새다, 누출", desc: "to allow something to pass through an opening or crack in a way that was not intended" },
+        { word: "jewel", mean: "보석", desc: "a special stone that has been cut and made smooth" },
+        { word: "offer", mean: "제공하다", desc: "to present something to be accepted or refused" },
+        { word: "assist", mean: "돕다", desc: "to give help to someone" },
+        { word: "express", mean: "표현하다, 나타내다", desc: "to make thoughts or feelings known by saying or writing" },
+        { word: "inspect", mean: "조사하다", desc: "to look at with care in order to find any problems" },
+        { word: "freeze", mean: "얼다", desc: "to make into ice or become solid from cold temperatures" },
+        { word: "government", mean: "정부", desc: "the group of people that has power to make laws and important decisions for a community, state, or nation" },
+        { word: "major", mean: "주요한", desc: "very important" },
+        { word: "advise", mean: "조언하다", desc: "to help with information, knowledge or ideas in making a decision" },
+        { word: "skill", mean: "기술", desc: "an ability to do something well, especially because of training or practice" },
+        { word: "tea", mean: "차", desc: "a drink that is made by putting dried leaves of certain plants in hot water" },
+        { word: "blame", mean: "비난하다, ~의 탓으로 돌리다", desc: "to say that someone or something is the cause of something bad" },
+        { word: "propose", mean: "제안하다", desc: "to present or suggest as an idea to be considered" },
+        { word: "price", mean: "가격", desc: "the amount of money needed to buy something" },
+        { word: "rubber", mean: "고무", desc: "a stretch substance made from dried sap or liquid from certain tropical plants" },
+        { word: "statue", mean: "동상", desc: "a piece of art that is made out of stone, metal, or other material" },
+        { word: "recover", mean: "회복하다, 되찾다", desc: "to get back" },
+        { word: "create", mean: "생성하다", desc: "to bring into being" },
+        { word: "trust", mean: "신뢰하다, 믿다", desc: "to place confidence in" },
+        { word: "necessary", mean: "필요한", desc: "being something that you must have or must do; needed; required" },
+        { word: "wonder", mean: "궁금해하다", desc: "to want to know or be curious about" },
+        { word: "mental", mean: "정신의, 마음의", desc: "of or having to do with the operation of the mind" },
+        { word: "custom", mean: "관습, 풍습", desc: "a way of acting that is usual or accepted for a person or a social group" },
+        { word: "opposite", mean: "다른 편의", desc: "on the side that is across from another; facing" },
+        { word: "property", mean: "재산, 소유물", desc: "all of one's possessions taken as a whole, or a part of those possessions" },
+        { word: "vehicle", mean: "탈것", desc: "something used to carry and move people or things" },
+        { word: "found", mean: "세우다", desc: "to set up or create; establish" },
+        { word: "prize", mean: "상, 상품", desc: "a reward given to the person who wins something" },
+        { word: "impatient", mean: "성급한, 참을성 없는", desc: "not patient; not willing or able to wait calmly" },
+        { word: "amuse", mean: "즐겁게 하다", desc: "to cause to smile or laugh" },
+        { word: "populate", mean: "거주하다", desc: "to supply with residents or inhabitants" },
+        { word: "protest", mean: "항의하다", desc: "to state that you disagree or are angry about something" }
+    ];
+
+    let currentWords = [];
+    let currentIndex = 0;
+    let userAnswers = [];
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function initQuiz() {
+        currentWords = shuffle([...originalWords]);
+        currentIndex = 0;
+        userAnswers = new Array(currentWords.length).fill(null);
+    }
+
+    // 퀴즈 화면 갱신 (이전 단어로 돌아와도 순서 보존)
+    function updateQuiz() {
+        const current = currentWords[currentIndex];
+        
+        document.getElementById('progress').innerText = `${currentIndex + 1} / ${currentWords.length}`;
+        document.getElementById('question').innerText = current.desc;
+        document.getElementById('answer').innerText = `${current.word} : ${current.mean}`;
+        
+        if (userAnswers[currentIndex] !== null) {
+            document.getElementById('answer').style.display = 'block';
+            document.getElementById('showAnswerBtn').style.display = 'none';
+            document.getElementById('scoreButtons').style.display = 'flex';
+        } else {
+            document.getElementById('answer').style.display = 'none';
+            document.getElementById('showAnswerBtn').style.display = 'flex';
+            document.getElementById('scoreButtons').style.display = 'none';
+        }
+        
+        document.getElementById('prevBtn').disabled = currentIndex === 0;
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); 
+        }
+    }
+
+    function speakQuestion() {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); 
+            
+            const textToSpeak = currentWords[currentIndex].desc;
+            
+            const speech1 = new SpeechSynthesisUtterance(textToSpeak);
+            speech1.lang = 'en-US';
+            speech1.rate = 0.95;
+
+            const speech2 = new SpeechSynthesisUtterance(textToSpeak);
+            speech2.lang = 'en-US';
+            speech2.rate = 0.95;
+
+            speech1.onend = () => {
+                setTimeout(() => {
+                    window.speechSynthesis.speak(speech2);
+                }, 600);
+            };
+
+            window.speechSynthesis.speak(speech1);
+        }
+    }
+
+    function showAnswer() {
+        document.getElementById('answer').style.display = 'block';
+        document.getElementById('showAnswerBtn').style.display = 'none';
+        document.getElementById('scoreButtons').style.display = 'flex';
+    }
+
+    function recordScore(isCorrect) {
+        userAnswers[currentIndex] = isCorrect;
+        
+        if (currentIndex < currentWords.length - 1) {
+            currentIndex++;
+            updateQuiz();
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function showFinalResult() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+        
+        const correctCount = userAnswers.filter(val => val === true).length;
+        
+        document.getElementById('finalScore').innerText = `${correctCount} / ${currentWords.length}`;
+        const percent = Math.round((correctCount / currentWords.length) * 100);
+        document.getElementById('finalPercent').innerText = `정답률: ${percent}%`;
+    }
+
+    function prevQuestion() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            updateQuiz();
+        }
+    }
+
+    function nextQuestion() {
+        if (currentIndex < currentWords.length - 1) {
+            currentIndex++;
+            updateQuiz();
+        } else {
+            showFinalResult();
+        }
+    }
+
+    function restartQuiz() {
+        initQuiz();
+        document.getElementById('quiz-area').style.display = 'block';
+        document.getElementById('result-area').style.display = 'none';
+        updateQuiz();
+    }
+
+    window.onload = function() {
+        initQuiz();
+        updateQuiz();
+    };
+</script>
+
+</body>
+</html>
